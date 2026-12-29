@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/healthz": {
+    "/health": {
         parameters: {
             query?: never;
             header?: never;
@@ -15,7 +15,7 @@ export interface paths {
          * 服務健康檢查
          * @description 檢查 API 服務存活狀態與 PostgreSQL 資料庫連線。不寫入稽核紀錄。
          */
-        get: operations["getHealthz"];
+        get: operations["getHealth"];
         put?: never;
         post?: never;
         delete?: never;
@@ -595,7 +595,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    getHealthz: {
+    getHealth: {
         parameters: {
             query?: never;
             header?: never;

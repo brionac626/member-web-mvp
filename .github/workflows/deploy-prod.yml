@@ -62,4 +62,4 @@ jobs:
           FRONTEND_URL: ${{ vars.PROD_FRONTEND_URL }}
         run: |
           set -euo pipefail
-          curl -fsSL --retry 5 --retry-delay 4 "${FRONTEND_URL}/api/healthz" | jq -e '.status == "ok" and .database == "ok"'
+          curl -fsSL --retry 5 --retry-delay 4 "${FRONTEND_URL}/api/health" | jq -e '.status == "ok" and .database == "ok"'
