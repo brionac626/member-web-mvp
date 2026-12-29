@@ -55,12 +55,17 @@ pnpm build
 
 ---
 
-## Cloudflare Pages 部署指南
+## Cloudflare Pages 部署指南（GitHub Actions + Wrangler）
 
-1. 於 Cloudflare Pages 連結本 GitHub Repo (`brionac626/member-web-mvp`)：
-   * **Build command**：`pnpm build`
-   * **Build output directory**：`dist`
-2. 環境變數設定：
-   * **尚未綁定自訂網域（走內建 Pages Function 反代）**：維持 `VITE_API_BASE_URL=/api`，並在 Cloudflare Pages 設定執行期環境變數 `MEMBER_API_ORIGIN=https://<你的-cloud-run-url>`，即可同源運作 `SameSite=Lax` HttpOnly Cookie。
-   * **已綁定同一主網域子網域**（如 `member-mvp.yourdomain.com` 與 `member-api.yourdomain.com`）：直接設定 `VITE_API_BASE_URL=https://member-api.yourdomain.com`。
-3. 記得將前端的回調網址 `https://<你的前端網域>/auth/callback` 加入後端的 `OAUTH_ALLOWED_REDIRECT_URIS`，並將前端 Origin 加入 `CORS_ALLOWED_ORIGINS`。
+本專案採用 **Git Tag（`v*`）觸發 GitHub Actions** 進行 Direct Upload（見 [`.github/workflows/deploy-prod.yml`](.github/workflows/deploy-prod.yml)）；`main` 分支僅執行 CI 檢查。
+
+1. 先於 Cloudflare Dashboard 建立空的 Pages 專案，並在 **Settings → Variables and Secrets（Production）** 設定執行期環境變數：
+   * **尚未綁定自訂網域（目前模式，走內建 Pages Function 反代）**：建置維持 `VITE_API_BASE_URL=/api`，於 Cloudflare Pages 設定 `MEMBER_API_ORIGIN=https://<你的-cloud-run-url>`（勿加結尾斜線），即可同源運作 `SameSite=Lax` HttpOnly Cookie。
+   * **已綁定同一主網域子網域**（如 `member-mvp.yourdomain.com` 與 `member-api.yourdomain.com`）：可改將建置環境變數設為 `VITE_API_BASE_URL=https://member-api.yourdomain.com`。
+2. 於 GitHub Repo 的 **`prod` Environment** 設定：
+   * **Secrets**：`CLOUDFLARE_API_TOKEN`（最小權限：`Account > Cloudflare Pages > Edit`）、`CLOUDFLARE_ACCOUNT_ID`
+   * **Variables**：`CF_PAGES_PROJECT`、`PROD_FRONTEND_URL`
+   * （完整一次性設定步驟請見 [`member-system-demo/docs/prod-cicd-setup.md`](https://github.com/brionac626/member-system-demo/blob/main/docs/prod-cicd-setup.md)）
+3. 推送 `v*` tag（如 `git tag v0.1.1 && git push origin v0.1.1`），CI 通過後會以 `npx --yes wrangler@4 pages deploy dist --branch=main` 部署並自動對 `<PROD_FRONTEND_URL>/api/health` 執行 Smoke Test。
+   * 註：刻意使用 `npx --yes wrangler@4` 而非 `cloudflare/wrangler-action`，以避免在 `pnpm@12` 環境下動態安裝 `workerd` 觸發 `ERR_PNPM_IGNORED_BUILDS`，同時保持 `package.json` 與 `pnpm-lock.yaml` 精簡。
+4. 記得將前端的回調網址 `https://<你的前端網域>/auth/callback` 加入後端的 `OAUTH_ALLOWED_REDIRECT_URIS`，並將前端 Origin 加入 `CORS_ALLOWED_ORIGINS`。
